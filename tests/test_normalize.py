@@ -115,3 +115,16 @@ class TestDeduplicate:
         ]
         result = deduplicate(jobs)
         assert len(result) == 1
+
+
+class TestDedupWithoutCompany:
+    def test_blank_company_jobs_with_same_title_are_kept_apart(self):
+        a = Job(id="1", source="indeed", source_id="a1", title="Senior Software Engineer", company="", location="London")
+        b = Job(id="2", source="indeed", source_id="b2", title="Senior Software Engineer", company="", location="London")
+        assert dedup_key(a) != dedup_key(b)
+        assert len(deduplicate([a, b])) == 2
+
+    def test_named_company_still_dedups(self):
+        a = Job(id="1", source="indeed", source_id="a1", title="AI Engineer", company="Acme", location="London")
+        b = Job(id="2", source="linkedin", source_id="b2", title="AI Engineer", company="Acme", location="London")
+        assert dedup_key(a) == dedup_key(b)

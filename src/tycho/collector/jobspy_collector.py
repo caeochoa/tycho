@@ -10,6 +10,7 @@ from jobspy.linkedin import LinkedIn
 from jobspy.model import Country, Location, ScraperInput, Site
 
 from tycho.collector.base import BaseCollector
+from tycho.collector.company_guess import guess_company
 from tycho.collector.parsing import (
     parse_date as _parse_date,
     parse_float as _parse_float,
@@ -179,6 +180,8 @@ class JobSpyCollector(BaseCollector):
         returned = 0  # rows within the age window (what the summary counts)
         fetched = 0
         fetch_secs = 0.0
+        no_company = 0
+        guessed = 0
         jobs = []
         for _, row in df.iterrows():
             site = _parse_str(row.get("site")) or "unknown"
@@ -209,12 +212,19 @@ class JobSpyCollector(BaseCollector):
                     description = ""
                 fetch_secs += time.monotonic() - t0
                 fetched += 1
+            company = _parse_str(row.get("company")).strip()
+            if not company:
+                # JobSpy's Indeed scraper reads only the ad's employer record, which
+                # some ads lack; most name the company in their opening lines.
+                no_company += 1
+                company = guess_company(description)
+                guessed += bool(company)
             job = Job(
                 id=str(uuid.uuid4()),
                 source=site,
                 source_id=sid,
                 title=_parse_str(row.get("title")),
-                company=_parse_str(row.get("company")),
+                company=company,
                 location=_parse_str(row.get("location")),
                 description=description,
                 url=_parse_str(row.get("job_url")),
@@ -234,5 +244,6 @@ class JobSpyCollector(BaseCollector):
             f"  [scrape] '{term}' / {location}: scrape_jobs {scrape_secs:.1f}s, "
             f"returned {dict(per_site)}, already in DB {known_total}"
             + (f", fetched {fetched} descriptions in {fetch_secs:.1f}s" if lazy else "")
+            + (f", no company {no_company} (read {guessed} from the description)" if no_company else "")
         )
         return jobs

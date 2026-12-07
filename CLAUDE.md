@@ -53,7 +53,8 @@ tycho/
 │   │   ├── jobspy_collector.py     # python-jobspy integration (LinkedIn + Indeed)
 │   │   ├── company_collector.py    # Direct ATS job board APIs (Greenhouse, Lever, Ashby, ...)
 │   │   ├── parsing.py              # Shared defensive value parsing (str/float/date)
-│   │   └── normalize.py            # Deduplication by (company, title, location) hash
+│   │   ├── company_guess.py        # Company name from the description when Indeed gives none
+│   │   └── normalize.py            # Deduplication by (company, title, location) hash; blank company keys on source id
 │   ├── matcher/
 │   │   ├── keywords.py             # Regex + LLM keyword extraction from job descriptions
 │   │   └── scorer.py               # Weighted scoring (keyword, title, skills, location)

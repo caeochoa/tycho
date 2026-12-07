@@ -24,9 +24,17 @@ def normalize_company(company: str) -> str:
 
 
 def dedup_key(job: Job) -> str:
-    """Generate a deduplication key for a job."""
+    """Generate a deduplication key for a job.
+
+    A job without a company is keyed on its own source id: on title and location
+    alone, different employers' ads ("Senior Software Engineer", London) would
+    collapse into one and all but one would be lost.
+    """
+    company = normalize_company(job.company)
+    if not company:
+        company = f"?{job.source}:{job.source_id or job.id}"
     parts = [
-        normalize_company(job.company),
+        company,
         normalize_text(job.title),
         normalize_text(job.location),
     ]
