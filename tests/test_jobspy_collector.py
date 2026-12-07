@@ -205,3 +205,17 @@ class TestAllSearchesFailed:
         with patch("tycho.collector.jobspy_collector.scrape_jobs", side_effect=results):
             c.collect(search_terms=["a", "b"], locations=["Madrid"])
         assert c.all_searches_failed is False
+
+
+class TestMissingCompany:
+    def test_company_read_from_description_when_indeed_gives_none(self):
+        df = _fake_df(company=None, description="### **About Tattvam AI**\n\nTattvam AI is a frontier lab.")
+        assert _collect_one(df).company == "Tattvam AI"
+
+    def test_company_left_blank_when_description_names_none(self):
+        df = _fake_df(company=float("nan"), description="**Job Overview**\nYou will build chatbots.")
+        assert _collect_one(df).company == ""
+
+    def test_given_company_is_kept(self):
+        df = _fake_df(description="About Someone Else\n\nText.")
+        assert _collect_one(df).company == "Acme"
